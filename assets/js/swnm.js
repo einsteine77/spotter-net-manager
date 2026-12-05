@@ -1,10 +1,24 @@
-/* SKYWARN Net Manager: banner + card live refresh and check-in countdown. */
+/* Spotter Net Manager: banner + card live refresh and check-in countdown. */
 (function () {
 	'use strict';
 	var C = window.SWNM_CFG || {};
 	var $ = function (s, r) { return (r || document).querySelector(s); };
 	var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 	var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+
+	/* Themes without wp_body_open: move the footer-printed banner to the top of <body>. */
+	var bslot = document.getElementById('swnm-banner-slot');
+	if (bslot && document.body) { document.body.insertBefore(bslot, document.body.firstChild); }
+	/* Block themes / page builders: move the footer-printed card into the main content area. */
+	var cslot = document.getElementById('swnm-card-slot');
+	if (cslot) {
+		var target = null;
+		try { target = document.querySelector(cslot.getAttribute('data-swnm-target') || 'main'); } catch (e) {}
+		if (target) {
+			var hdr = target.classList.contains('wp-site-blocks') ? target.querySelector(':scope > header, :scope > .wp-block-template-part') : null;
+			target.insertBefore(cslot, hdr ? hdr.nextSibling : target.firstChild);
+		}
+	}
 
 	var banner = $('[data-swnm-banner]');
 	var cardWraps = Array.prototype.slice.call(document.querySelectorAll('[data-swnm-card]'));

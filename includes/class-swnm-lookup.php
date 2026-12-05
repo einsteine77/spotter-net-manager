@@ -28,8 +28,8 @@ class SWNM_Lookup {
 			wp_send_json_error( array( 'msg' => 'No permission.' ), 403 );
 		}
 		check_ajax_referer( 'swnm_lookup', 'nonce' );
-		$call = isset( $_GET['call'] ) ? sanitize_text_field( wp_unslash( $_GET['call'] ) ) : ''; // phpcs:ignore
-		if ( isset( $_GET['step'] ) && 'county' === $_GET['step'] ) { // phpcs:ignore
+		$call = isset( $_GET['call'] ) ? sanitize_text_field( wp_unslash( $_GET['call'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+		if ( isset( $_GET['step'] ) && 'county' === $_GET['step'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			// Second, slower step: the FCC county service can take 10+ seconds.
 			wp_send_json_success( array( 'county' => self::fill_county( $call ) ) );
 		}
@@ -146,7 +146,7 @@ class SWNM_Lookup {
 			$url,
 			array(
 				'timeout'    => $timeout,
-				'user-agent' => 'SKYWARN-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')',
+				'user-agent' => 'Spotter-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')',
 				'headers'    => array( 'Accept' => $accept ),
 			)
 		);
@@ -213,7 +213,7 @@ class SWNM_Lookup {
 	}
 
 	private static function from_hamdb( $call ) {
-		$body = self::get( 'https://api.hamdb.org/v1/' . rawurlencode( $call ) . '/json/skywarn-net-manager' );
+		$body = self::get( 'https://api.hamdb.org/v1/' . rawurlencode( $call ) . '/json/spotter-net-manager' );
 		$j    = $body ? json_decode( $body, true ) : null;
 		$c    = is_array( $j ) ? (array) ( $j['hamdb']['callsign'] ?? array() ) : array();
 		if ( empty( $c['call'] ) || 'NOT_FOUND' === strtoupper( (string) $c['call'] ) || 'OK' !== ( $j['hamdb']['messages']['status'] ?? '' ) ) {
@@ -260,13 +260,13 @@ class SWNM_Lookup {
 			return $k;
 		}
 		$s = SWNM::settings();
-		$x = self::qrz_xml( 'https://xmldata.qrz.com/xml/current/?username=' . rawurlencode( $s['qrz_user'] ) . ';password=' . rawurlencode( $s['qrz_pass'] ) . ';agent=' . rawurlencode( 'SKYWARN-Net-Manager-' . SWNM_VERSION ) );
-		if ( ! $x || empty( $x->Session->Key ) ) { // phpcs:ignore
-			update_option( 'swnm_qrz_error', $x && ! empty( $x->Session->Error ) ? (string) $x->Session->Error : 'No response from QRZ', false ); // phpcs:ignore
+		$x = self::qrz_xml( 'https://xmldata.qrz.com/xml/current/?username=' . rawurlencode( $s['qrz_user'] ) . ';password=' . rawurlencode( $s['qrz_pass'] ) . ';agent=' . rawurlencode( 'Spotter-Net-Manager-' . SWNM_VERSION ) );
+		if ( ! $x || empty( $x->Session->Key ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
+			update_option( 'swnm_qrz_error', $x && ! empty( $x->Session->Error ) ? (string) $x->Session->Error : 'No response from QRZ', false ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
 			return '';
 		}
 		delete_option( 'swnm_qrz_error' );
-		$k = (string) $x->Session->Key; // phpcs:ignore
+		$k = (string) $x->Session->Key; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
 		set_transient( 'swnm_qrz_key', $k, 12 * HOUR_IN_SECONDS );
 		return $k;
 	}
@@ -281,15 +281,15 @@ class SWNM_Lookup {
 			if ( ! $x ) {
 				return null;
 			}
-			$err = (string) ( $x->Session->Error ?? '' ); // phpcs:ignore
+			$err = (string) ( $x->Session->Error ?? '' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
 			if ( $err && false !== stripos( $err, 'session' ) ) {
 				delete_transient( 'swnm_qrz_key' );
 				continue; // Expired session: log in again once.
 			}
-			if ( empty( $x->Callsign->call ) ) { // phpcs:ignore
+			if ( empty( $x->Callsign->call ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
 				return null;
 			}
-			$c            = $x->Callsign; // phpcs:ignore
+			$c            = $x->Callsign; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- QRZ XML element names.
 			$r            = self::blank();
 			$r['first']   = self::title( (string) $c->fname );
 			$r['name']    = trim( $r['first'] . ' ' . self::title( (string) $c->name ) );
@@ -315,29 +315,26 @@ class SWNM_Lookup {
 
 	/**
 	 * County for a 5-digit ZIP from the bundled Census table (binary search over
-	 * fixed 11-byte lines). Returns array( name, state ) or null.
+	 * a packed 10-character-per-ZIP string). Returns array( name, state ) or null.
 	 */
 	public static function zip_county( $zip ) {
 		$zip = substr( preg_replace( '/\D/', '', (string) $zip ), 0, 5 );
 		if ( 5 !== strlen( $zip ) ) {
 			return null;
 		}
-		$file = SWNM_DIR . 'assets/data/zip-county.dat';
-		$fh   = @fopen( $file, 'rb' ); // phpcs:ignore
-		if ( ! $fh ) {
-			return null;
+		static $data = null, $names = null;
+		if ( null === $data ) {
+			$data  = (string) include SWNM_DIR . 'assets/data/zip-county.php';
+			$names = (array) include SWNM_DIR . 'assets/data/counties.php';
 		}
-		$n    = (int) floor( filesize( $file ) / 11 );
 		$lo   = 0;
-		$hi   = $n - 1;
+		$hi   = (int) ( strlen( $data ) / 10 ) - 1;
 		$fips = '';
 		while ( $lo <= $hi ) {
 			$mid = ( $lo + $hi ) >> 1;
-			fseek( $fh, $mid * 11 );
-			$line = fread( $fh, 10 );
-			$z    = substr( $line, 0, 5 );
+			$z   = substr( $data, $mid * 10, 5 );
 			if ( $z === $zip ) {
-				$fips = substr( $line, 5, 5 );
+				$fips = substr( $data, $mid * 10 + 5, 5 );
 				break;
 			}
 			if ( strcmp( $z, $zip ) < 0 ) {
@@ -346,21 +343,10 @@ class SWNM_Lookup {
 				$hi = $mid - 1;
 			}
 		}
-		fclose( $fh ); // phpcs:ignore
-		if ( ! $fips ) {
+		if ( ! $fips || ! isset( $names[ $fips ] ) ) {
 			return null;
 		}
-		static $names = null;
-		if ( null === $names ) {
-			$names = array();
-			foreach ( (array) @file( SWNM_DIR . 'assets/data/counties.txt', FILE_IGNORE_NEW_LINES ) as $l ) { // phpcs:ignore
-				$p = explode( '|', $l );
-				if ( 3 === count( $p ) ) {
-					$names[ $p[0] ] = array( 'name' => $p[1], 'state' => $p[2] );
-				}
-			}
-		}
-		return isset( $names[ $fips ] ) ? $names[ $fips ] : null;
+		return array( 'name' => $names[ $fips ][0], 'state' => $names[ $fips ][1] );
 	}
 
 	/** County from coordinates via the Census geocoder (usually well under a second). */

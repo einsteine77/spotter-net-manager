@@ -1,10 +1,10 @@
-=== SKYWARN Net Manager ===
-Contributors: n2ugs
+=== Spotter Net Manager for SKYWARN ===
+Contributors: einsteine77
 Tags: skywarn, amateur radio, ham radio, weather, spotter
-Requires at least: 6.0
-Tested up to: 6.9
+Requires at least: 6.2
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,9 +28,16 @@ SKYWARN® is a registered service mark of NOAA. This plugin is not affiliated wi
 
 == External services ==
 
-* api.weather.gov (National Weather Service): active alerts for the counties you set, and current observations for the optional weather station. Sent: zone codes or station ID.
-* callook.info and api.hamdb.org: call sign lookups from the report form. Sent: the call sign typed. Optional QRZ XML (xmldata.qrz.com) if you enter a QRZ subscription login.
-* geocoding.geo.census.gov and geo.fcc.gov: county lookup by coordinates, only when a ZIP code isn't in the bundled table.
+This plugin connects to the services below. Nothing is sent until you configure the feature that uses it, and only the data listed is sent.
+
+* **National Weather Service API (api.weather.gov)**: active alerts for the county or zone codes you enter in Settings, and the latest observation from the optional weather station ID. Sent: those codes or the station ID, when the SKYWARN card, banner or report form loads (results are cached). [API documentation](https://www.weather.gov/documentation/services-web-api), [disclaimer and terms](https://www.weather.gov/disclaimer).
+* **callook.info**: call sign lookups (FCC license data) on the report form. Sent: the call sign net control types. [callook.info](https://callook.info/).
+* **HamDB (api.hamdb.org)**: call sign lookups when callook.info has no result (also covers Canada). Sent: the call sign. [hamdb.org](https://hamdb.org/).
+* **QRZ XML data service (xmldata.qrz.com)**: only if you enter a QRZ XML subscription login in Settings. Sent: your QRZ username and password (to start a session) and the call sign. [QRZ XML terms](https://www.qrz.com/page/xml_data.html).
+* **U.S. Census Bureau Geocoder (geocoding.geo.census.gov)**: county lookup from license coordinates, only when the license ZIP code isn't in the bundled table. Sent: latitude and longitude. [Terms of service](https://www.census.gov/data/developers/about/terms-of-service.html).
+* **FCC Area API (geo.fcc.gov)**: last-resort county lookup by coordinates. Sent: latitude and longitude. [API documentation](https://geo.fcc.gov/api/census/).
+
+No other data leaves your site. The plugin does not track visitors.
 
 == Installation ==
 
@@ -47,7 +54,22 @@ It only shows while the net is active or on standby. If your theme puts it in th
 = Can I use the official SKYWARN logo? =
 Only if your group is authorized. Upload it under SKYWARN → Settings → SKYWARN graphics. The built-in emblem is original artwork.
 
+== Screenshots ==
+
+1. The activation banner with check-in countdown across the top of the site, and the SKYWARN card first on the front page.
+2. The SKYWARN card: net control, collection window, frequency, stats and the live check-in chart with NWS-criteria highlighting.
+3. Net control: activate, standby or secure the net and set the net details.
+4. Time conditions: collection window, check-in schedule and how long each round stays open.
+5. The check-in form: the call sign lookup fills in name, town and county, and NWS criteria are flagged as you type.
+6. The separate net control sign-in page.
+7. The SKYWARN column, filter and bulk actions on the Users screen.
+
 == Changelog ==
 
+= 1.1.0 =
+* Renamed to Spotter Net Manager for SKYWARN (slug spotter-net-manager).
+* WordPress.org directory review: all output escaped or filtered with wp_kses, prepared SQL with table placeholders, scripts and styles enqueued (no inline blocks), bundled ZIP data loaded as PHP, prefixed user role.
+* Requires WordPress 6.2 or later.
+
 = 1.0.0 =
-* First public release, split out of the BARRA Tech Refresh site plugin.
+* First public release.

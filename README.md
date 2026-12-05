@@ -1,10 +1,12 @@
-# SKYWARN Net Manager
+# Spotter Net Manager for SKYWARN
 
 **Run a SKYWARN® weather spotter net from your amateur radio club's WordPress site.**
 
 When net control activates the net, a banner goes up across the top of every page with a countdown to the next check-in. A live SKYWARN card shows up on the front page with net control, the reporting window, active NWS alerts and a chart of every station's current conditions. Net control logs check-ins from a fast entry form that looks up each call sign. Reports that meet NWS criteria are flagged, and a ready-to-send storm report is one click away.
 
-![SKYWARN card on the front page](.github/screenshots/card.png)
+![Spotter Net Manager for SKYWARN](.wordpress-org/banner-1544x500.png)
+
+![SKYWARN card on the front page](.wordpress-org/screenshot-2.png)
 
 ## Features
 
@@ -31,11 +33,11 @@ When net control activates the net, a banner goes up across the top of every pag
 
 | Net control | Check-in form | Sign-in page |
 |---|---|---|
-| ![](.github/screenshots/netcontrol.png) | ![](.github/screenshots/reports.png) | ![](.github/screenshots/login.png) |
+| ![](.wordpress-org/screenshot-3.png) | ![](.wordpress-org/screenshot-5.png) | ![](.wordpress-org/screenshot-6.png) |
 
 ## Install
 
-1. Download the latest release zip (or **Code → Download ZIP**), then in WordPress go to **Plugins → Add New → Upload Plugin**.
+1. Download `spotter-net-manager.zip` from the [latest release](https://github.com/einsteine77/spotter-net-manager/releases/latest), then in WordPress go to **Plugins → Add New → Upload Plugin**.
 2. Activate it, then go to **SKYWARN → Settings**:
    - **Your group:** club name, default net frequency, linked modes, listen-live link, counties, and an optional weather station ID.
    - **National Weather Service:** your forecast office, its storm report email, and alert county or zone codes (find yours at [alerts.weather.gov](https://alerts.weather.gov)).
@@ -48,7 +50,7 @@ When net control activates the net, a banner goes up across the top of every pag
 - `[skywarn_banner]`: places the banner by hand. Normally it's added automatically.
 
 ### Requirements
-WordPress 6.0+ and PHP 7.4+. Your server needs to reach `api.weather.gov` for alerts and station data, and `callook.info` / `api.hamdb.org` for call sign lookup.
+WordPress 6.2+ and PHP 7.4+. Your server needs to reach `api.weather.gov` for alerts and station data, and `callook.info` / `api.hamdb.org` for call sign lookup.
 
 ## Privacy
 The public card shows call sign, town and county. Spotter IDs, remarks and NWS contact details are never shown publicly, and first names are off by default. Nothing is sent anywhere except the lookups and NWS requests listed above.

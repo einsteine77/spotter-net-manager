@@ -16,7 +16,7 @@ class SWNM {
 	const DB_VER = '1.0.0';
 	const CAP    = 'swnm_state';
 	const CAP_SETTINGS = 'swnm_settings';
-	const ROLE   = 'skywarn_admin';
+	const ROLE   = 'swnm_skywarn_admin';
 
 	public static function init() {
 		self::maybe_install();
@@ -265,7 +265,7 @@ class SWNM {
 		$was  = $s['status'];
 		$now  = gmdate( 'Y-m-d H:i:s' );
 		if ( 'off' === $was && 'off' !== $status ) {
-			$wpdb->insert(
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Plugin's own table.
 				self::table( 'nets' ),
 				array(
 					'type'        => $s['type'],
@@ -281,7 +281,7 @@ class SWNM {
 			$s['activated_by'] = $by;
 		}
 		if ( 'off' === $status && $s['net_id'] ) {
-			$wpdb->update( self::table( 'nets' ), array( 'ended_gmt' => $now, 'meta' => wp_json_encode( $s ) ), array( 'id' => (int) $s['net_id'] ) );
+			$wpdb->update( self::table( 'nets' ), array( 'ended_gmt' => $now, 'meta' => wp_json_encode( $s ) ), array( 'id' => (int) $s['net_id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table.
 		}
 		$s['status'] = $status;
 		if ( 'off' === $status ) {
@@ -297,7 +297,7 @@ class SWNM {
 		if ( ! $s['net_id'] ) {
 			return;
 		}
-		$wpdb->update(
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table.
 			self::table( 'nets' ),
 			array( 'type' => $s['type'], 'hazard' => self::hazard_name( $s ), 'ncs_call' => $s['ncs_call'], 'ncs_name' => $s['ncs_name'], 'meta' => wp_json_encode( $s ) ),
 			array( 'id' => (int) $s['net_id'] )
@@ -501,9 +501,9 @@ class SWNM {
 		}
 		$t   = self::table( 'reports' );
 		$sql = $include_hidden
-			? $wpdb->prepare( "SELECT * FROM $t WHERE net_id = %d ORDER BY obs_gmt DESC, id DESC", $net_id ) // phpcs:ignore
-			: $wpdb->prepare( "SELECT * FROM $t WHERE net_id = %d AND hidden = 0 ORDER BY obs_gmt DESC, id DESC", $net_id ); // phpcs:ignore
-		return (array) $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore
+			? $wpdb->prepare( "SELECT * FROM %i WHERE net_id = %d ORDER BY obs_gmt DESC, id DESC", $t, $net_id )
+			: $wpdb->prepare( "SELECT * FROM %i WHERE net_id = %d AND hidden = 0 ORDER BY obs_gmt DESC, id DESC", $t, $net_id );
+		return (array) $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above; plugin's own table, live data.
 	}
 
 	/** Newest report per station (first row per call in time-desc order). */
@@ -628,7 +628,7 @@ class SWNM {
 		}
 		$res = wp_remote_get(
 			'https://api.weather.gov/alerts/active?zone=' . rawurlencode( $z ),
-			array( 'timeout' => 8, 'headers' => array( 'Accept' => 'application/geo+json', 'User-Agent' => 'SKYWARN-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')' ) )
+			array( 'timeout' => 8, 'headers' => array( 'Accept' => 'application/geo+json', 'User-Agent' => 'Spotter-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')' ) )
 		);
 		$out = array();
 		if ( ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res ) ) {
@@ -754,7 +754,7 @@ class SWNM {
 			'standby' === $s['status'] ? ' is-standby' : '',
 			esc_attr( wp_json_encode( self::clock_data( $s ) ) ),
 			$html ? '' : ' hidden',
-			$html // phpcs:ignore
+			self::kses( $html ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered through wp_kses() in self::kses().
 		);
 	}
 
@@ -777,7 +777,7 @@ class SWNM {
 		self::$banner_done = true;
 		echo '<div id="swnm-banner-slot">';
 		self::banner_wrap();
-		echo '</div><script>(function(){var s=document.getElementById("swnm-banner-slot");if(s&&document.body){document.body.insertBefore(s,document.body.firstChild);}})();</script>';
+		echo '</div>'; // swnm.js moves #swnm-banner-slot to the top of <body>.
 	}
 
 	public static function banner_shortcode() {
@@ -823,9 +823,26 @@ class SWNM {
 		self::$card_done = true;
 		$sel = trim( (string) self::settings()['card_selector'] );
 		$sel = $sel ? $sel : 'main, #main, .site-main, #primary, #content, .wp-site-blocks';
-		echo '<div id="swnm-card-slot">';
+		// swnm.js moves this into the selector's element.
+		echo '<div id="swnm-card-slot" data-swnm-target="' . esc_attr( $sel ) . '">';
 		self::home_section();
-		echo '</div><script>(function(){var s=document.getElementById("swnm-card-slot");var t;try{t=document.querySelector(' . wp_json_encode( $sel ) . ');}catch(e){}if(s&&t){if(t.classList.contains("wp-site-blocks")){var h=t.querySelector("header, .wp-block-template-part");if(h&&h.parentNode===t){t.insertBefore(s,h.nextSibling);return;}}t.insertBefore(s,t.firstChild);}})();</script>';
+		echo '</div>';
+	}
+
+	/** Allowed markup for the banner and card when echoing pre-built HTML. */
+	public static function kses( $html ) {
+		static $allowed = null;
+		if ( null === $allowed ) {
+			$allowed = wp_kses_allowed_html( 'post' );
+			$extra   = array( 'aria-live' => true, 'tabindex' => true, 'hidden' => true );
+			foreach ( array( 'div', 'p', 'span', 'section', 'article', 'header', 'footer', 'ul', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary', 'a', 'img', 'h2', 'b', 'i', 'small', 'strong' ) as $t ) {
+				$allowed[ $t ] = array_merge( isset( $allowed[ $t ] ) ? $allowed[ $t ] : array(), $extra );
+			}
+			$allowed['svg']  = array( 'class' => true, 'viewbox' => true, 'width' => true, 'height' => true, 'aria-hidden' => true, 'role' => true, 'focusable' => true );
+			$allowed['g']    = array( 'transform' => true );
+			$allowed['path'] = array( 'd' => true, 'fill' => true );
+		}
+		return wp_kses( $html, $allowed );
 	}
 
 	/* ---------------- Organization helpers ---------------- */
@@ -967,7 +984,7 @@ class SWNM {
 							<td><?php echo esc_html( $r['location'] ); ?><?php echo $r['county'] ? '<small>' . esc_html( $r['county'] ) . ' Co.</small>' : ''; ?></td>
 							<td class="swnm__num"><?php echo esc_html( self::fmt( $ts ) ); ?><?php echo $r['_count'] > 1 ? '<small>' . (int) $r['_count'] . ' reports</small>' : ''; ?></td>
 							<td class="swnm__num"><?php echo null !== $r['temp_f'] ? esc_html( round( (float) $r['temp_f'] ) ) . '°' : '–'; ?><?php echo null !== $r['wind_chill'] ? '<small>WC ' . esc_html( round( (float) $r['wind_chill'] ) ) . '°</small>' : ''; ?></td>
-							<td class="swnm__num"><?php echo null !== $r['baro_in'] ? esc_html( number_format( (float) $r['baro_in'], 2 ) ) . ( isset( $trend[ $r['baro_trend'] ] ) ? ' <span class="swnm__trend" title="' . esc_attr( $r['baro_trend'] ) . '">' . $trend[ $r['baro_trend'] ] . '</span>' : '' ) : '–'; ?></td>
+							<td class="swnm__num"><?php echo null !== $r['baro_in'] ? esc_html( number_format( (float) $r['baro_in'], 2 ) ) . ( isset( $trend[ $r['baro_trend'] ] ) ? ' <span class="swnm__trend" title="' . esc_attr( $r['baro_trend'] ) . '">' . esc_html( $trend[ $r['baro_trend'] ] ) . '</span>' : '' ) : '–'; ?></td>
 							<td>
 								<?php echo esc_html( $r['conditions'] ? $r['conditions'] : '–' ); ?>
 								<?php if ( $fl ) : ?>
@@ -995,7 +1012,7 @@ class SWNM {
 							</td>
 							<td class="swnm__wind">
 								<?php if ( null !== $deg ) : ?>
-									<svg class="swnm__arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="transform:rotate(<?php echo esc_attr( $deg + 180 ); ?>deg)"><path d="M12 3l5 14-5-3-5 3z" fill="currentColor"/></svg>
+									<svg class="swnm__arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g transform="rotate(<?php echo esc_attr( $deg + 180 ); ?> 12 12)"><path d="M12 3l5 14-5-3-5 3z" fill="currentColor"/></g></svg>
 								<?php endif; ?>
 								<span><?php echo esc_html( 'CALM' === $r['wind_dir'] ? 'Calm' : trim( $r['wind_dir'] . ' ' . ( null !== $r['wind_mph'] ? round( (float) $r['wind_mph'] ) : '' ) ) ); ?><?php echo null !== $r['gust_mph'] ? ' <b>G' . esc_html( round( (float) $r['gust_mph'] ) ) . '</b>' : ''; ?><?php echo null !== $r['wind_mph'] || null !== $r['gust_mph'] ? ' <small>mph</small>' : ''; ?></span>
 							</td>
@@ -1043,7 +1060,7 @@ class SWNM {
 		printf(
 			'<section class="swnm-section alignwide" id="skywarn" data-swnm-card%s aria-label="SKYWARN spotter net"><div class="swnm-wrap">%s</div></section>',
 			$html ? '' : ' hidden',
-			$html // phpcs:ignore
+			self::kses( $html ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered through wp_kses() in self::kses().
 		);
 	}
 
@@ -1083,7 +1100,7 @@ class SWNM {
 
 	/** Clear common page caches so visitors see the change right away. */
 	public static function purge_caches() {
-		do_action( 'litespeed_purge_all' );
+		do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's cache-clear hook.
 		if ( function_exists( 'wp_cache_clear_cache' ) ) {
 			wp_cache_clear_cache();
 		}
@@ -1099,8 +1116,8 @@ class SWNM {
 		if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
 			autoptimizeCache::clearall();
 		}
-		do_action( 'breeze_clear_all_cache' );
-		do_action( 'wpfc_clear_all_cache' );
+		do_action( 'breeze_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's cache-clear hook.
+		do_action( 'wpfc_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Another plugin's cache-clear hook.
 		if ( function_exists( 'et_core_page_resource_auto_clear' ) ) {
 			et_core_page_resource_auto_clear();
 		}

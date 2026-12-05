@@ -1,4 +1,4 @@
-/* SKYWARN Net Manager admin pages */
+/* Spotter Net Manager admin pages */
 .swnm-a { --n: #0B1F36; --n2: #12304F; --a: #FFB000; --r: #D3132F; max-width: 1500px; }
 .swnm-a__top {
 	display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;

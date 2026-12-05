@@ -122,7 +122,7 @@ class SWNM_Admin {
 		if ( false !== $hit ) {
 			return $hit ? $hit : null;
 		}
-		$res = wp_remote_get( 'https://api.weather.gov/stations/' . rawurlencode( $id ) . '/observations/latest', array( 'timeout' => 6, 'headers' => array( 'Accept' => 'application/geo+json', 'User-Agent' => 'SKYWARN-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')' ) ) );
+		$res = wp_remote_get( 'https://api.weather.gov/stations/' . rawurlencode( $id ) . '/observations/latest', array( 'timeout' => 6, 'headers' => array( 'Accept' => 'application/geo+json', 'User-Agent' => 'Spotter-Net-Manager/' . SWNM_VERSION . ' (' . home_url() . ')' ) ) );
 		$p   = null;
 		if ( ! is_wp_error( $res ) && 200 === (int) wp_remote_retrieve_response_code( $res ) ) {
 			$j = json_decode( wp_remote_retrieve_body( $res ), true );
@@ -166,7 +166,7 @@ class SWNM_Admin {
 		if ( current_user_can( 'promote_users' ) ) {
 			$tabs[ self::SLUG . '-team' ] = 'Team';
 		}
-		$cur = isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : self::SLUG; // phpcs:ignore
+		$cur = isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : self::SLUG; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		?>
 		<div class="wrap swnm-a">
 			<div class="swnm-a__top is-<?php echo esc_attr( $s['status'] ); ?>">
@@ -200,11 +200,11 @@ class SWNM_Admin {
 				<?php endforeach; ?>
 			</nav>
 			<?php
-			if ( isset( $_GET['msg'] ) ) { // phpcs:ignore
-				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( wp_unslash( $_GET['msg'] ) ) . '</p></div>'; // phpcs:ignore
+			if ( isset( $_GET['msg'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['msg'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			}
-			if ( isset( $_GET['err'] ) ) { // phpcs:ignore
-				echo '<div class="notice notice-error"><p>' . esc_html( wp_unslash( $_GET['err'] ) ) . '</p></div>'; // phpcs:ignore
+			if ( isset( $_GET['err'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+				echo '<div class="notice notice-error"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['err'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			}
 	}
 
@@ -232,18 +232,18 @@ class SWNM_Admin {
 	}
 
 	private static function txt( $k, $max = 200 ) {
-		return isset( $_POST[ $k ] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ), 0, $max ) : ''; // phpcs:ignore
+		return isset( $_POST[ $k ] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ), 0, $max ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 	}
 
 	private static function area( $k, $max = 4000 ) {
-		return isset( $_POST[ $k ] ) ? mb_substr( sanitize_textarea_field( wp_unslash( $_POST[ $k ] ) ), 0, $max ) : ''; // phpcs:ignore
+		return isset( $_POST[ $k ] ) ? mb_substr( sanitize_textarea_field( wp_unslash( $_POST[ $k ] ) ), 0, $max ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 	}
 
 	private static function numf( $k ) {
-		if ( ! isset( $_POST[ $k ] ) ) { // phpcs:ignore
+		if ( ! isset( $_POST[ $k ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			return null;
 		}
-		$v = trim( str_replace( ',', '.', wp_unslash( $_POST[ $k ] ) ) ); // phpcs:ignore
+		$v = trim( str_replace( ',', '.', sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce checked in guard() by every caller.
 		if ( '' === $v ) {
 			return null;
 		}
@@ -279,7 +279,7 @@ class SWNM_Admin {
 			<div class="swnm-a__main">
 				<section class="swnm-a__card swnm-a__switch">
 					<h2>Net status</h2>
-					<p>Activating shows the SKYWARN banner across the top of every page and puts the SKYWARN card first on the homepage, above this week’s topic. Standby shows them in amber. Securing the net removes both and closes the log.</p>
+					<p>Activating shows the SKYWARN banner across the top of every page and shows the SKYWARN card on your site (first on the front page, or wherever you placed it). Standby shows them in amber. Securing the net removes both and closes the log.</p>
 					<div class="swnm-a__switches">
 						<button class="swnm-a__sw is-active<?php echo 'active' === $s['status'] ? ' is-current' : ''; ?>" name="set_status" value="active" type="submit">
 							<b>Activate net</b><span>Banner and card go live</span>
@@ -404,7 +404,7 @@ class SWNM_Admin {
 				<section class="swnm-a__card">
 					<h2>On the website</h2>
 					<label class="swnm-a__check"><input type="checkbox" name="show_banner" value="1" <?php checked( $s['show_banner'] ); ?>> Banner across the top of every page</label>
-					<label class="swnm-a__check"><input type="checkbox" name="show_card" value="1" <?php checked( $s['show_card'] ); ?>> SKYWARN card first on the homepage</label>
+					<label class="swnm-a__check"><input type="checkbox" name="show_card" value="1" <?php checked( $s['show_card'] ); ?>> SKYWARN card on the site</label>
 					<p><label for="sw-bt"><strong>Banner text</strong> (optional)</label><br>
 					<input id="sw-bt" type="text" name="banner_text" value="<?php echo esc_attr( $s['banner_text'] ); ?>" class="widefat" placeholder="Hazard · Net control · Frequency"></p>
 					<p class="description">The check-in countdown always shows on the banner.</p>
@@ -472,8 +472,8 @@ class SWNM_Admin {
 				'auto_secure'   => max( 0, min( 48, (int) self::txt( 'auto_secure', 3 ) ) ),
 				'report_what'   => self::area( 'report_what' ),
 				'public_note'   => self::area( 'public_note', 600 ),
-				'show_banner'   => empty( $_POST['show_banner'] ) ? 0 : 1, // phpcs:ignore
-				'show_card'     => empty( $_POST['show_card'] ) ? 0 : 1, // phpcs:ignore
+				'show_banner'   => empty( $_POST['show_banner'] ) ? 0 : 1, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
+				'show_card'     => empty( $_POST['show_card'] ) ? 0 : 1, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 				'banner_text'   => self::txt( 'banner_text', 200 ),
 			)
 		);
@@ -487,7 +487,7 @@ class SWNM_Admin {
 		update_option( 'swnm_state', $s, false );
 		SWNM::sync_net_row( $s );
 
-		$set = isset( $_POST['set_status'] ) ? sanitize_key( wp_unslash( $_POST['set_status'] ) ) : ''; // phpcs:ignore
+		$set = isset( $_POST['set_status'] ) ? sanitize_key( wp_unslash( $_POST['set_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		$msg = 'Net details saved.';
 		if ( in_array( $set, array( 'active', 'standby', 'off' ), true ) && $set !== $s['status'] ) {
 			$u = wp_get_current_user();
@@ -518,7 +518,7 @@ class SWNM_Admin {
 
 	public static function handle_status() {
 		self::guard( 'status' );
-		$st = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : ''; // phpcs:ignore
+		$st = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		if ( in_array( $st, array( 'active', 'standby', 'off' ), true ) ) {
 			SWNM::set_status( $st, wp_get_current_user()->display_name );
 		}
@@ -540,14 +540,14 @@ class SWNM_Admin {
 			return;
 		}
 		$edit = null;
-		if ( isset( $_GET['edit'] ) ) { // phpcs:ignore
-			$edit = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . SWNM::table( 'reports' ) . ' WHERE id = %d', (int) $_GET['edit'] ), ARRAY_A ); // phpcs:ignore
+		if ( isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+			$edit = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', SWNM::table( 'reports' ), absint( wp_unslash( $_GET['edit'] ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.Security.NonceVerification.Recommended -- Plugin's own table, live data.
 		}
 		$reps     = SWNM::reports( (int) $s['net_id'] );
 		$stations = SWNM::latest_by_station( $reps );
 		// Known spotters from every past net, for autofill.
 		$known = array();
-		$rows  = $wpdb->get_results( 'SELECT callsign, name, spotter_id, location, county, method FROM ' . SWNM::table( 'reports' ) . ' ORDER BY id DESC LIMIT 3000', ARRAY_A ); // phpcs:ignore
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT callsign, name, spotter_id, location, county, method FROM %i ORDER BY id DESC LIMIT %d', SWNM::table( 'reports' ), 3000 ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table, live data.
 		foreach ( (array) $rows as $r ) {
 			if ( ! isset( $known[ $r['callsign'] ] ) ) {
 				$known[ $r['callsign'] ] = $r;
@@ -558,7 +558,7 @@ class SWNM_Admin {
 		};
 		$obs = $edit ? SWNM::fmt( strtotime( $edit['obs_gmt'] . ' UTC' ), 'Y-m-d\TH:i' ) : wp_date( 'Y-m-d\TH:i', time(), wp_timezone() );
 		?>
-		<script type="application/json" id="swnm-a-known"><?php echo wp_json_encode( $known ); ?></script>
+		<?php wp_add_inline_script( 'swnm-admin', 'window.SWNM_KNOWN = ' . wp_json_encode( $known ) . ';', 'before' ); ?>
 		<datalist id="swnm-a-calls"><?php foreach ( array_keys( $known ) as $c ) { echo '<option value="' . esc_attr( $c ) . '">'; } ?></datalist>
 		<datalist id="swnm-a-counties"><?php foreach ( array_filter( array_map( 'trim', explode( ',', (string) $set['counties'] ) ) ) as $c ) { echo '<option value="' . esc_attr( $c ) . '">'; } ?></datalist>
 
@@ -710,7 +710,7 @@ class SWNM_Admin {
 		if ( ! SWNM::is_on( $s ) ) {
 			self::back( self::SLUG . '-reports', '', 'The net is off. Activate it first.' );
 		}
-		$id  = (int) ( $_POST['id'] ?? 0 ); // phpcs:ignore
+		$id  = absint( wp_unslash( $_POST['id'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		$obs = SWNM::local_ts( self::txt( 'obs', 20 ) );
 		$row = array(
 			'obs_gmt'    => gmdate( 'Y-m-d H:i:s', $obs ? $obs : time() ),
@@ -738,7 +738,7 @@ class SWNM_Admin {
 			'vis_mi'     => self::numf( 'vis_mi' ),
 			'damage'     => self::txt( 'damage', 500 ),
 			'notes'      => self::txt( 'notes', 500 ),
-			'hidden'     => empty( $_POST['hidden'] ) ? 0 : 1, // phpcs:ignore
+			'hidden'     => empty( $_POST['hidden'] ) ? 0 : 1, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		);
 		if ( '' === $row['callsign'] || '' === $row['location'] ) {
 			self::back( self::SLUG . '-reports', '', 'Call sign and location are required.' );
@@ -750,14 +750,14 @@ class SWNM_Admin {
 			$row['baro_in'] = $row['baro_in'] / 100;
 		}
 		$row['flags'] = implode( ',', array_keys( SWNM::criteria( $row ) ) );
-		$relayed      = empty( $_POST['relayed'] ) ? 0 : 1; // phpcs:ignore
+		$relayed      = empty( $_POST['relayed'] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 
 		$t = SWNM::table( 'reports' );
 		if ( $id ) {
-			$old = $wpdb->get_row( $wpdb->prepare( "SELECT relayed, relayed_gmt FROM $t WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore
+			$old = $wpdb->get_row( $wpdb->prepare( 'SELECT relayed, relayed_gmt FROM %i WHERE id = %d', $t, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table, live data.
 			$row['relayed']     = $relayed;
 			$row['relayed_gmt'] = $relayed ? ( $old && $old['relayed_gmt'] ? $old['relayed_gmt'] : gmdate( 'Y-m-d H:i:s' ) ) : null;
-			$wpdb->update( $t, $row, array( 'id' => $id ) );
+			$wpdb->update( $t, $row, array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
 			$msg = 'Report from ' . $row['callsign'] . ' updated.';
 		} else {
 			$row['net_id']      = (int) $s['net_id'];
@@ -765,7 +765,7 @@ class SWNM_Admin {
 			$row['entered_by']  = get_current_user_id();
 			$row['relayed']     = $relayed;
 			$row['relayed_gmt'] = $relayed ? gmdate( 'Y-m-d H:i:s' ) : null;
-			$wpdb->insert( $t, $row );
+			$wpdb->insert( $t, $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
 			$msg = 'Logged ' . $row['callsign'] . ' in ' . $row['location'] . '.';
 		}
 		$fl = SWNM::criteria( $row );
@@ -779,7 +779,7 @@ class SWNM_Admin {
 	public static function handle_report_delete() {
 		global $wpdb;
 		self::guard( 'report_delete' );
-		$wpdb->delete( SWNM::table( 'reports' ), array( 'id' => (int) ( $_POST['id'] ?? 0 ) ) ); // phpcs:ignore
+		$wpdb->delete( SWNM::table( 'reports' ), array( 'id' => absint( wp_unslash( $_POST['id'] ?? 0 ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
 		SWNM::save_state( SWNM::state() );
 		self::back( self::SLUG . '-reports', 'Report deleted.' );
 	}
@@ -787,7 +787,7 @@ class SWNM_Admin {
 	public static function handle_report_relayed() {
 		global $wpdb;
 		self::guard( 'report_relayed' );
-		$wpdb->update( SWNM::table( 'reports' ), array( 'relayed' => 1, 'relayed_gmt' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) ( $_POST['id'] ?? 0 ) ) ); // phpcs:ignore
+		$wpdb->update( SWNM::table( 'reports' ), array( 'relayed' => 1, 'relayed_gmt' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => absint( wp_unslash( $_POST['id'] ?? 0 ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
 		SWNM::save_state( SWNM::state() );
 		self::back( self::SLUG . '-reports', 'Marked as relayed to NWS.' );
 	}
@@ -800,12 +800,12 @@ class SWNM_Admin {
 		global $wpdb;
 		$nt = SWNM::table( 'nets' );
 		$rt = SWNM::table( 'reports' );
-		if ( isset( $_GET['net'] ) ) { // phpcs:ignore
-			self::page_log_view( (int) $_GET['net'] ); // phpcs:ignore
+		if ( isset( $_GET['net'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+			self::page_log_view( absint( wp_unslash( $_GET['net'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			return;
 		}
 		self::head( 'SKYWARN Net Log' );
-		$nets = $wpdb->get_results( "SELECT n.*, (SELECT COUNT(*) FROM $rt r WHERE r.net_id = n.id) AS reports, (SELECT COUNT(DISTINCT r.callsign) FROM $rt r WHERE r.net_id = n.id) AS stations FROM $nt n ORDER BY n.id DESC LIMIT 200", ARRAY_A ); // phpcs:ignore
+		$nets = $wpdb->get_results( $wpdb->prepare( 'SELECT n.*, (SELECT COUNT(*) FROM %i r WHERE r.net_id = n.id) AS reports, (SELECT COUNT(DISTINCT r.callsign) FROM %i r WHERE r.net_id = n.id) AS stations FROM %i n ORDER BY n.id DESC LIMIT %d', $rt, $rt, $nt, 200 ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table, live data.
 		?>
 		<div class="swnm-a__card">
 			<?php if ( ! $nets ) : ?>
@@ -843,7 +843,7 @@ class SWNM_Admin {
 
 	private static function page_log_view( $id ) {
 		global $wpdb;
-		$n = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . SWNM::table( 'nets' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore
+		$n = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', SWNM::table( 'nets' ), $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin's own table, live data.
 		self::head( 'SKYWARN Net Log #' . $id );
 		if ( ! $n ) {
 			echo '<p>Net not found.</p>';
@@ -856,7 +856,7 @@ class SWNM_Admin {
 		$st   = SWNM::stats( $reps );
 		?>
 		<div class="swnm-a__card swnm-a__print">
-			<p class="swnm-a__noprint"><button class="button button-primary" onclick="window.print()">Print log</button> <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-log' ) ); ?>">All nets</a></p>
+			<p class="swnm-a__noprint"><button type="button" class="button button-primary" data-swa-print>Print log</button> <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-log' ) ); ?>">All nets</a></p>
 			<h2><?php echo esc_html( SWNM::org() ); ?> SKYWARN Net Log #<?php echo (int) $id; ?>: <?php echo esc_html( $n['hazard'] ); ?></h2>
 			<p>
 				<strong>Type:</strong> <?php echo esc_html( $n['type'] ); ?> ·
@@ -878,7 +878,7 @@ class SWNM_Admin {
 			wp_die( 'No permission.', 403 );
 		}
 		check_admin_referer( 'swnm_csv' );
-		$id   = (int) ( $_GET['net'] ?? 0 ); // phpcs:ignore
+		$id   = absint( wp_unslash( $_GET['net'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		$reps = array_reverse( SWNM::reports( $id ) );
 		$cols = array( 'id', 'obs_local', 'callsign', 'name', 'spotter_id', 'location', 'county', 'method', 'temp_f', 'wind_chill', 'baro_in', 'baro_trend', 'conditions', 'wind_dir', 'wind_mph', 'gust_mph', 'wind_est', 'snow_total', 'snow_rate', 'snow_depth', 'ice_in', 'rain_in', 'hail_in', 'vis_mi', 'damage', 'notes', 'flags', 'relayed', 'relayed_local', 'hidden' );
 		nocache_headers();
@@ -896,17 +896,17 @@ class SWNM_Admin {
 			}
 			fputcsv( $out, $line );
 		}
-		fclose( $out ); // phpcs:ignore
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing the php://output stream for CSV export.
 		exit;
 	}
 
 	public static function handle_net_delete() {
 		global $wpdb;
 		self::guard( 'net_delete', SWNM::CAP_SETTINGS );
-		$id = (int) ( $_POST['id'] ?? 0 ); // phpcs:ignore
+		$id = absint( wp_unslash( $_POST['id'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		if ( $id && $id !== (int) SWNM::state()['net_id'] ) {
-			$wpdb->delete( SWNM::table( 'reports' ), array( 'net_id' => $id ) );
-			$wpdb->delete( SWNM::table( 'nets' ), array( 'id' => $id ) );
+			$wpdb->delete( SWNM::table( 'reports' ), array( 'net_id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
+			$wpdb->delete( SWNM::table( 'nets' ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.Security.NonceVerification -- Plugin's own tables; table names are not user input.
 		}
 		self::back( self::SLUG . '-log', 'Net #' . $id . ' deleted.' );
 	}
@@ -923,7 +923,13 @@ class SWNM_Admin {
 			if ( 'checkbox' === $type ) {
 				echo '<label><input id="sws-' . esc_attr( $k ) . '" type="checkbox" name="' . esc_attr( $k ) . '" value="1" ' . checked( $set[ $k ], 1, false ) . '> ' . esc_html( $desc ) . '</label>';
 			} else {
-				echo '<input id="sws-' . esc_attr( $k ) . '" type="' . esc_attr( $type ) . '" name="' . esc_attr( $k ) . '" value="' . esc_attr( $set[ $k ] ) . '" class="' . ( 'number' === $type ? 'small-text' : 'regular-text' ) . '" ' . $attrs . '>'; // phpcs:ignore
+				echo '<input id="sws-' . esc_attr( $k ) . '" type="' . esc_attr( $type ) . '" name="' . esc_attr( $k ) . '" value="' . esc_attr( $set[ $k ] ) . '" class="' . esc_attr( 'number' === $type ? 'small-text' : 'regular-text' ) . '"';
+				if ( preg_match_all( '/([a-z]+)="([^"]*)"/', $attrs, $am, PREG_SET_ORDER ) ) {
+					foreach ( $am as $pair ) {
+						echo ' ' . esc_attr( $pair[1] ) . '="' . esc_attr( $pair[2] ) . '"';
+					}
+				}
+				echo '>';
 				if ( $desc ) {
 					echo '<p class="description">' . esc_html( $desc ) . '</p>';
 				}
@@ -1048,7 +1054,7 @@ class SWNM_Admin {
 		$out = array();
 		foreach ( $d as $k => $def ) {
 			if ( is_int( $def ) && in_array( $k, array( 'show_alerts', 'public_names', 'admins_allowed', 'lookup_on', 'delete_data' ), true ) ) {
-				$out[ $k ] = empty( $_POST[ $k ] ) ? 0 : 1; // phpcs:ignore
+				$out[ $k ] = empty( $_POST[ $k ] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			} elseif ( is_int( $def ) || is_float( $def ) ) {
 				$n         = self::numf( $k );
 				$out[ $k ] = null === $n ? $def : $n;
@@ -1064,8 +1070,8 @@ class SWNM_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			$out['admins_allowed'] = $old['admins_allowed'];
 		}
-		$out['qrz_pass'] = isset( $_POST['qrz_pass'] ) && '' !== $_POST['qrz_pass'] ? (string) wp_unslash( $_POST['qrz_pass'] ) : $old['qrz_pass']; // phpcs:ignore
-		if ( ! empty( $_POST['qrz_clear'] ) ) { // phpcs:ignore
+		$out['qrz_pass'] = isset( $_POST['qrz_pass'] ) && '' !== $_POST['qrz_pass'] ? (string) wp_unslash( $_POST['qrz_pass'] ) : $old['qrz_pass']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Password stored exactly as entered; nonce checked in guard().
+		if ( ! empty( $_POST['qrz_clear'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			$out['qrz_pass'] = '';
 		}
 		if ( $out['qrz_user'] !== $old['qrz_user'] || $out['qrz_pass'] !== $old['qrz_pass'] ) {
@@ -1174,7 +1180,7 @@ class SWNM_Admin {
 
 	public static function handle_team_remove() {
 		self::guard( 'team_remove', 'create_users' );
-		$u = get_user_by( 'id', (int) ( $_POST['user'] ?? 0 ) ); // phpcs:ignore
+		$u = get_user_by( 'id', absint( wp_unslash( $_POST['user'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		if ( $u && current_user_can( 'promote_user', $u->ID ) ) {
 			SWNM_Users::set_status( $u->ID, 'none' );
 		}
@@ -1183,8 +1189,8 @@ class SWNM_Admin {
 
 	public static function handle_team_pause() {
 		self::guard( 'team_pause', 'promote_users' );
-		$u  = get_user_by( 'id', (int) ( $_POST['user'] ?? 0 ) ); // phpcs:ignore
-		$to = 'allowed' === ( $_POST['to'] ?? '' ) ? 'allowed' : 'paused'; // phpcs:ignore
+		$u  = get_user_by( 'id', absint( wp_unslash( $_POST['user'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
+		$to = isset( $_POST['to'] ) && 'allowed' === sanitize_key( wp_unslash( $_POST['to'] ) ) ? 'allowed' : 'paused'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		if ( $u && current_user_can( 'promote_user', $u->ID ) ) {
 			SWNM_Users::set_status( $u->ID, $to );
 			self::back( self::SLUG . '-team', $u->display_name . ( 'paused' === $to ? '’s SKYWARN access is paused. They’ve been signed out.' : ' can sign in to SKYWARN again.' ) );

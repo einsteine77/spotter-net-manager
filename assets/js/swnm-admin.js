@@ -1,4 +1,4 @@
-/* SKYWARN Net Manager admin helpers. */
+/* Spotter Net Manager admin helpers. */
 (function () {
 	'use strict';
 	var C = window.SWNMA || {};
@@ -80,7 +80,7 @@
 	var form = $('[data-swa-entry]');
 	if (form) {
 		var known = {};
-		try { known = JSON.parse(($('#swnm-a-known') || {}).textContent || '{}'); } catch (e) {}
+		known = window.SWNM_KNOWN || {};
 		var f = function (n) { return form.elements[n]; };
 		var call = $('[data-swa-call]');
 
@@ -241,6 +241,8 @@
 			});
 		}
 	}
+
+	$$('[data-swa-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 
 	/* Copy NWS text. */
 	$$('[data-swa-copy]').forEach(function (b) {

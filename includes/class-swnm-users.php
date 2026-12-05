@@ -30,7 +30,7 @@ class SWNM_Users {
 		add_filter( 'bulk_actions-users', array( __CLASS__, 'bulk_actions' ) );
 		add_filter( 'handle_bulk_actions-users', array( __CLASS__, 'handle_bulk' ), 10, 3 );
 		add_action( 'admin_notices', array( __CLASS__, 'bulk_notice' ) );
-		add_action( 'admin_head-users.php', array( __CLASS__, 'list_css' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'list_css' ) );
 
 		// Profile and Add New User screens.
 		add_action( 'show_user_profile', array( __CLASS__, 'profile_field' ) );
@@ -153,9 +153,9 @@ class SWNM_Users {
 
 	/** Extra filter links: SKYWARN Admin (allowed) and SKYWARN paused. */
 	public static function views( $views ) {
-		$allowed = count( get_users( array( 'role' => SWNM::ROLE, 'meta_key' => self::PAUSED, 'meta_compare' => 'NOT EXISTS', 'fields' => 'ID' ) ) );
-		$paused  = count( get_users( array( 'meta_key' => self::PAUSED, 'meta_value' => '1', 'fields' => 'ID' ) ) );
-		$cur     = isset( $_GET['swnm'] ) ? sanitize_key( $_GET['swnm'] ) : ''; // phpcs:ignore
+		$allowed = count( get_users( array( 'role' => SWNM::ROLE, 'meta_key' => self::PAUSED, 'meta_compare' => 'NOT EXISTS', 'fields' => 'ID' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Small set: only SKYWARN team members.
+		$paused  = count( get_users( array( 'meta_key' => self::PAUSED, 'meta_value' => '1', 'fields' => 'ID' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Small set: only paused team members.
+		$cur     = isset( $_GET['swnm'] ) ? sanitize_key( $_GET['swnm'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		// WordPress already lists the role as "SKYWARN Admin (n)". Replace it with clearer links.
 		unset( $views[ SWNM::ROLE ] );
 		$views['swnm_allowed'] = sprintf( '<a href="%s"%s>SKYWARN Admin <span class="count">(%d)</span></a>', esc_url( admin_url( 'users.php?swnm=allowed' ) ), 'allowed' === $cur ? ' class="current" aria-current="page"' : '', $allowed );
@@ -170,10 +170,10 @@ class SWNM_Users {
 			return;
 		}
 		$screen = get_current_screen();
-		if ( ! $screen || 'users' !== $screen->id || empty( $_GET['swnm'] ) ) { // phpcs:ignore
+		if ( ! $screen || 'users' !== $screen->id || empty( $_GET['swnm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			return;
 		}
-		$f = sanitize_key( $_GET['swnm'] ); // phpcs:ignore
+		$f = sanitize_key( $_GET['swnm'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		if ( 'allowed' === $f ) {
 			$q->set( 'role', SWNM::ROLE );
 			$q->set( 'meta_key', self::PAUSED );
@@ -209,19 +209,24 @@ class SWNM_Users {
 	}
 
 	public static function bulk_notice() {
-		if ( empty( $_GET['swnm_done'] ) ) { // phpcs:ignore
+		if ( empty( $_GET['swnm_done'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			return;
 		}
 		$what = array( 'allowed' => 'now have SKYWARN access', 'paused' => 'had SKYWARN access paused', 'none' => 'had SKYWARN access removed' );
-		$k    = sanitize_key( $_GET['swnm_done'] ); // phpcs:ignore
-		$n    = (int) ( $_GET['swnm_n'] ?? 0 ); // phpcs:ignore
+		$k    = sanitize_key( $_GET['swnm_done'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
+		$n    = isset( $_GET['swnm_n'] ) ? absint( wp_unslash( $_GET['swnm_n'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		if ( isset( $what[ $k ] ) ) {
-			printf( '<div class="notice notice-success is-dismissible"><p>%d %s %s.</p></div>', $n, 1 === $n ? 'user' : 'users', esc_html( $what[ $k ] ) );
+			printf( '<div class="notice notice-success is-dismissible"><p>%s %s %s.</p></div>', esc_html( number_format_i18n( $n ) ), 1 === $n ? 'user' : 'users', esc_html( $what[ $k ] ) );
 		}
 	}
 
-	public static function list_css() {
-		echo '<style>.column-swnm_access{width:110px}.swnm-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#f0f0f1;color:#646970}.swnm-pill.is-allowed{background:#0b1f36;color:#ffb000}.swnm-pill.is-paused{background:#fcf0f1;color:#b32d2e;box-shadow:inset 0 0 0 1px #f1aeb5}.swnm-pill.is-admin{background:#e7eef6;color:#1d4670}</style>';
+	public static function list_css( $hook ) {
+		if ( 'users.php' !== $hook ) {
+			return;
+		}
+		wp_register_style( 'swnm-users', false, array(), SWNM_VERSION );
+		wp_enqueue_style( 'swnm-users' );
+		wp_add_inline_style( 'swnm-users', '.column-swnm_access{width:110px}.swnm-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#f0f0f1;color:#646970}.swnm-pill.is-allowed{background:#0b1f36;color:#ffb000}.swnm-pill.is-paused{background:#fcf0f1;color:#b32d2e;box-shadow:inset 0 0 0 1px #f1aeb5}.swnm-pill.is-admin{background:#e7eef6;color:#1d4670}' );
 	}
 
 	/* ---------------- Profile / Add New User ---------------- */
@@ -258,13 +263,13 @@ class SWNM_Users {
 	}
 
 	public static function profile_save( $user_id ) {
-		if ( ! isset( $_POST['swnm_access'], $_POST['swnm_user_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['swnm_user_nonce'] ), 'swnm_user' ) ) { // phpcs:ignore
+		if ( ! isset( $_POST['swnm_access'], $_POST['swnm_user_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['swnm_user_nonce'] ), 'swnm_user' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			return;
 		}
 		if ( ! current_user_can( 'promote_users' ) || ! current_user_can( 'edit_user', $user_id ) ) {
 			return;
 		}
-		$v  = sanitize_key( wp_unslash( $_POST['swnm_access'] ) ); // phpcs:ignore
+		$v  = sanitize_key( wp_unslash( $_POST['swnm_access'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		$u  = get_user_by( 'id', $user_id );
 		$st = self::status( $u );
 		if ( 'none' === $v && 'admin' === $st ) {
@@ -277,7 +282,7 @@ class SWNM_Users {
 	}
 
 	public static function profile_save_new( $user_id ) {
-		if ( is_admin() && isset( $_POST['swnm_access'] ) ) { // phpcs:ignore
+		if ( is_admin() && isset( $_POST['swnm_access'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			self::profile_save( $user_id );
 		}
 	}

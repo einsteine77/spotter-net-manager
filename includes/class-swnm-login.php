@@ -32,7 +32,8 @@ class SWNM_Login {
 
 	/** Is this request for the SKYWARN login address? */
 	private static function is_login_path() {
-		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$path = trim( (string) wp_parse_url( $uri, PHP_URL_PATH ), '/' );
 		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
 		if ( $home && 0 === strpos( $path, $home ) ) {
 			$path = trim( substr( $path, strlen( $home ) ), '/' );
@@ -57,7 +58,8 @@ class SWNM_Login {
 
 	/** Only send people back to SKYWARN admin pages. */
 	private static function target() {
-		$r = isset( $_REQUEST['redirect_to'] ) ? rawurldecode( wp_unslash( $_REQUEST['redirect_to'] ) ) : ''; // phpcs:ignore
+		$r = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Where to go after sign-in; only SKYWARN admin URLs are accepted below.
+		$r = $r ? esc_url_raw( rawurldecode( $r ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		if ( $r && 0 === strpos( $r, admin_url() ) && false !== strpos( $r, 'page=' . SWNM_Admin::SLUG ) ) {
 			return $r;
 		}
@@ -81,7 +83,7 @@ class SWNM_Login {
 		$notice = '';
 		$user   = wp_get_current_user();
 
-		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { // phpcs:ignore
+		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) {
 			$tries = (int) get_transient( self::ip_key() );
 			if ( $tries >= self::MAX_TRIES ) {
 				$error = 'Too many sign-in attempts. Wait ' . self::LOCK_MIN . ' minutes and try again, or reset your password.';
@@ -96,7 +98,7 @@ class SWNM_Login {
 				$signed = wp_signon(
 					array(
 						'user_login'    => $login,
-						'user_password' => isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '', // phpcs:ignore
+						'user_password' => isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Passwords are checked as typed, like wp-login.php.
 						'remember'      => ! empty( $_POST['rememberme'] ),
 					),
 					is_ssl()
@@ -117,14 +119,14 @@ class SWNM_Login {
 					exit;
 				}
 			}
-		} elseif ( $user->exists() && $user->has_cap( SWNM::CAP ) && empty( $_GET['loggedout'] ) ) { // phpcs:ignore
+		} elseif ( $user->exists() && $user->has_cap( SWNM::CAP ) && empty( $_GET['loggedout'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			wp_safe_redirect( self::target() );
 			exit;
 		}
 
-		if ( isset( $_GET['loggedout'] ) ) { // phpcs:ignore
+		if ( isset( $_GET['loggedout'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			$notice = 'You’re signed out. 73!';
-		} elseif ( isset( $_GET['checkemail'] ) ) { // phpcs:ignore
+		} elseif ( isset( $_GET['checkemail'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			$notice = 'Check your email for a link to set a new password.';
 		}
 		if ( $user->exists() && ! $user->has_cap( SWNM::CAP ) && ! $error ) {
@@ -136,12 +138,13 @@ class SWNM_Login {
 	}
 
 	private static function render( $error, $notice ) {
+		wp_register_style( 'swnm-login', SWNM_URL . 'assets/css/swnm-login.css', array(), SWNM_VERSION );
+		wp_register_script( 'swnm-login', SWNM_URL . 'assets/js/swnm-login.js', array(), SWNM_VERSION, true );
 		$s      = SWNM::state();
 		$on     = SWNM::is_on( $s );
 		$logo   = SWNM::logo_url();
 		$club   = has_site_icon() ? get_site_icon_url( 64 ) : '';
-		$fonts  = SWNM_URL . 'assets/fonts/';
-		$last   = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( $_POST['log'] ) ) : ''; // phpcs:ignore
+		$last   = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( $_POST['log'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 		$lost   = wp_lostpassword_url( self::url( array( 'checkemail' => 1 ) ) );
 		$status = 'active' === $s['status'] ? 'Net active' : ( 'standby' === $s['status'] ? 'Net on standby' : 'Net off' );
 		?><!DOCTYPE html>
@@ -152,68 +155,7 @@ class SWNM_Login {
 <meta name="robots" content="noindex, nofollow">
 <title>SKYWARN Net Control sign in · <?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
 <link rel="icon" href="<?php echo esc_url( $logo ); ?>">
-<style>
-@font-face { font-family: "Big Shoulders Display"; src: url("<?php echo esc_url( $fonts . 'BigShouldersDisplay.woff2' ); ?>") format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Public Sans"; src: url("<?php echo esc_url( $fonts . 'PublicSans.woff2' ); ?>") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --n: #0B1F36; --n2: #12304F; --n3: #1D4670; --a: #FFB000; --r: #D3132F; --ink: #1A2230; --d: "Big Shoulders Display", "Arial Narrow", sans-serif; --b: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
-body {
-	min-height: 100vh; display: flex; flex-direction: column; font: 400 16px/1.5 var(--b); color: #fff;
-	background: radial-gradient(ellipse 80% 60% at 50% 0%, #1E4A78 0%, var(--n) 62%) fixed, var(--n);
-	position: relative; overflow-x: hidden;
-}
-/* Radar scope behind the card */
-.radar { position: fixed; left: 50%; top: 46%; width: min(1100px, 160vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: .5;
-	background: repeating-radial-gradient(circle, transparent 0 59px, rgba(140, 190, 240, .16) 59px 60px); }
-.radar::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255, 176, 0, .28), rgba(255, 176, 0, 0) 14%, transparent 100%); animation: sweep 6s linear infinite; }
-.radar::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(transparent 49.9%, rgba(140, 190, 240, .14) 50%, transparent 50.1%), linear-gradient(90deg, transparent 49.9%, rgba(140, 190, 240, .14) 50%, transparent 50.1%); }
-@keyframes sweep { to { transform: rotate(360deg); } }
-.hazard { height: 8px; background: repeating-linear-gradient(-45deg, var(--a) 0 16px, var(--n) 16px 32px); position: relative; z-index: 1; }
-.top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem clamp(1rem, 4vw, 2rem); }
-.top a { color: #C9D7E5; text-decoration: none; font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; gap: .55rem; }
-.top a:hover { color: #fff; }
-.top img { width: 34px; height: 34px; object-fit: contain; }
-.pill { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-radius: 999px; font: 700 .78rem/1 var(--b); letter-spacing: .08em; text-transform: uppercase; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); color: #C9D7E5; }
-.pill i { width: 9px; height: 9px; border-radius: 50%; background: #8c96a3; }
-.pill.is-active { background: rgba(211, 19, 47, .18); border-color: rgba(211, 19, 47, .7); color: #fff; }
-.pill.is-active i { background: var(--r); box-shadow: 0 0 10px var(--r); animation: blink 1.2s steps(2, jump-none) infinite; }
-.pill.is-standby { background: rgba(255, 176, 0, .15); border-color: var(--a); color: var(--a); }
-.pill.is-standby i { background: var(--a); }
-@keyframes blink { 50% { opacity: .25; } }
-main { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; padding: 1rem clamp(1rem, 4vw, 2rem) 3rem; }
-.card { width: 100%; max-width: 430px; background: #fff; color: var(--ink); border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06); }
-.card__head { position: relative; text-align: center; padding: 1.6rem 1.5rem 1.3rem; color: #fff; background: radial-gradient(ellipse 70% 120% at 50% 0%, rgba(62, 124, 184, .6), transparent 70%), linear-gradient(170deg, var(--n2), var(--n)); }
-.card__head img { width: 104px; height: 104px; border-radius: 50%; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .5)); }
-.card__head h1 { margin: .7rem 0 0; font: 800 2.3rem/.95 var(--d); letter-spacing: .02em; }
-.card__head h1 span { display: block; font-size: .46em; letter-spacing: .34em; color: #BFD4EA; margin-bottom: .3rem; }
-.card__head p { margin: .5rem 0 0; color: #C9D7E5; font-size: .9rem; }
-.card .hazard { height: 7px; }
-form { padding: 1.4rem 1.5rem 1.5rem; }
-.msg { margin: 0 0 1rem; padding: .7rem .9rem; border-radius: 6px; font-size: .9rem; line-height: 1.4; }
-.msg--err { background: #FDE7EA; border-left: 4px solid var(--r); color: #7A0B1C; }
-.msg--ok { background: #E6F4EA; border-left: 4px solid #2BB673; color: #145A32; }
-label { display: block; font-weight: 700; font-size: .85rem; margin: 0 0 .35rem; color: #2A3646; }
-.field { margin-bottom: 1rem; }
-input[type=text], input[type=password] { width: 100%; padding: .75rem .85rem; font: 500 1rem var(--b); color: var(--ink); background: #F5F8FB; border: 1.5px solid #C8D3DF; border-radius: 6px; }
-input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--n3); background: #fff; box-shadow: 0 0 0 3px rgba(255, 176, 0, .45); }
-#sw-log { text-transform: none; font-weight: 700; letter-spacing: .02em; }
-.pw { position: relative; }
-.pw input { padding-right: 4.5rem; }
-.pw button { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--n3); font: 700 .8rem var(--b); padding: .4rem .5rem; cursor: pointer; border-radius: 4px; }
-.pw button:focus-visible { outline: 2px solid var(--a); }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .2rem 0 1.2rem; font-size: .88rem; }
-.row label { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-weight: 500; }
-.row a { color: var(--n3); font-weight: 600; }
-.go { width: 100%; padding: .9rem 1rem; border: 0; border-radius: 6px; cursor: pointer; background: var(--r); color: #fff; font: 800 1.35rem/1 var(--d); letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 6px 16px -6px rgba(211, 19, 47, .7); }
-.go:hover { background: #AF0E26; }
-.go:focus-visible { outline: 3px solid var(--a); outline-offset: 2px; }
-.note { margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid #E3E9F0; font-size: .82rem; color: #5B6B7E; text-align: center; }
-.note a { color: var(--n3); }
-footer { position: relative; z-index: 1; text-align: center; padding: 0 1rem 1.4rem; font-size: .8rem; color: #8FA6BE; }
-footer a { color: #C9D7E5; }
-@media (prefers-reduced-motion: reduce) { .radar::before, .pill i { animation: none !important; } }
-</style>
+<?php wp_print_styles( 'swnm-login' ); ?>
 </head>
 <body>
 <div class="radar" aria-hidden="true"></div>
@@ -246,7 +188,7 @@ footer a { color: #C9D7E5; }
 				<label for="sw-pwd">Password</label>
 				<div class="pw">
 					<input id="sw-pwd" type="password" name="pwd" autocomplete="current-password" required>
-					<button type="button" aria-controls="sw-pwd" aria-pressed="false" onclick="var p=document.getElementById('sw-pwd'),s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';this.setAttribute('aria-pressed',s);">Show</button>
+					<button type="button" aria-controls="sw-pwd" aria-pressed="false" data-swnm-showpw>Show</button>
 				</div>
 			</div>
 			<div class="row">
@@ -259,6 +201,7 @@ footer a { color: #C9D7E5; }
 	</div>
 </main>
 <footer><?php echo esc_html( SWNM::org() ); ?> · SKYWARN™ spotter reports go to <?php echo esc_html( SWNM::office() ); ?></footer>
+<?php wp_print_scripts( 'swnm-login' ); ?>
 </body>
 </html>
 		<?php
