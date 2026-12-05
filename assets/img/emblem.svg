@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="SKYWARN spotter net emblem">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="38%" r="62%">
+      <stop offset="0" stop-color="#2E5A8C"/>
+      <stop offset=".7" stop-color="#14304F"/>
+      <stop offset="1" stop-color="#0A1A2C"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F7FA"/>
+      <stop offset="1" stop-color="#B9C6D3"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD24D"/>
+      <stop offset="1" stop-color="#FFA000"/>
+    </linearGradient>
+    <path id="arcTop" d="M28 100a72 72 0 0 1 144 0"/>
+    <path id="arcBot" d="M19 100a81 81 0 0 0 162 0"/>
+  </defs>
+  <circle cx="100" cy="100" r="97" fill="#0A1A2C"/>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#FFB000" stroke-width="3"/>
+  <circle cx="100" cy="100" r="62" fill="url(#sky)" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="2.5"/>
+  <!-- radio waves -->
+  <g fill="none" stroke="#FFB000" stroke-width="3.2" stroke-linecap="round" opacity=".95">
+    <path d="M62 66a40 40 0 0 1 10-12"/>
+    <path d="M53 61a52 52 0 0 1 13-16"/>
+    <path d="M138 66a40 40 0 0 0-10-12"/>
+    <path d="M147 61a52 52 0 0 0-13-16"/>
+  </g>
+  <!-- storm cloud -->
+  <path d="M66 112c-9 0-16-7-16-15.5S57 81 66 81c1.5-12 11.5-21 24-21 10 0 18.5 5.6 22.4 14 2-.6 4-1 6.2-1 11.2 0 20.2 8.4 20.9 19.2 7 1.4 12.5 7.4 12.5 14.8 0 8.3-6.8 15-15.2 15z" fill="url(#cloud)"/>
+  <path d="M66 112h71" stroke="#8FA2B6" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  <!-- lightning -->
+  <path d="M101 104l-14 26h12l-7 24 24-32h-13l9-18z" fill="url(#bolt)" stroke="#7A4A00" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- snowflakes -->
+  <g stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round">
+    <g transform="translate(72 132)"><path d="M0-8V8M-7-4 7 4M-7 4 7-4"/></g>
+    <g transform="translate(130 134)"><path d="M0-7V7M-6-3.5 6 3.5M-6 3.5 6-3.5"/></g>
+  </g>
+  <!-- ring lettering -->
+  <text font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="21" letter-spacing="5" fill="#FFFFFF">
+    <textPath href="#arcTop" startOffset="50%" text-anchor="middle">SKYWARN</textPath>
+  </text>
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11.5" letter-spacing="2.6" fill="#FFB000">
+    <textPath href="#arcBot" startOffset="50%" text-anchor="middle">• SPOTTER NET •</textPath>
+  </text>
+  <circle cx="34" cy="100" r="2.6" fill="#FFB000"/>
+  <circle cx="166" cy="100" r="2.6" fill="#FFB000"/>
+</svg>
