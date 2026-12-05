@@ -28,6 +28,9 @@ class SWNM_Lookup {
 			wp_send_json_error( array( 'msg' => 'No permission.' ), 403 );
 		}
 		check_ajax_referer( 'swnm_lookup', 'nonce' );
+		if ( empty( SWNM::settings()['lookup_on'] ) ) {
+			wp_send_json_error( array( 'msg' => 'Call sign lookup is turned off in Settings.' ), 403 );
+		}
 		$call = isset( $_GET['call'] ) ? sanitize_text_field( wp_unslash( $_GET['call'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 		if ( isset( $_GET['step'] ) && 'county' === $_GET['step'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display or navigation parameter, sanitized.
 			// Second, slower step: the FCC county service can take 10+ seconds.

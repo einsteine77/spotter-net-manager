@@ -207,7 +207,7 @@ class SWNM {
 			'show_alerts'   => 1,
 			'public_names'  => 0,
 			'admins_allowed' => 1,
-			'lookup_on'     => 1,
+			'lookup_on'     => 0,
 			'qrz_user'      => '',
 			'qrz_pass'      => '',
 			'th_snow_rate'  => 1.0,
@@ -1035,7 +1035,7 @@ class SWNM {
 			</details>
 
 			<footer class="swnm__foot">
-				<p>Updated <span data-sw-updated><?php echo esc_html( self::fmt( (int) $s['updated_at'] ? max( (int) $s['updated_at'], self::last_report_ts( $all ) ) : time(), 'g:i A' ) ); ?></span> · Refreshes every minute. Not a spotter yet? <a href="<?php echo esc_url( $set['training_url'] ); ?>" target="_blank" rel="noopener">Free SKYWARN spotter training from the National Weather Service</a>.</p>
+				<p>Updated <span data-sw-updated><?php echo esc_html( self::fmt( (int) $s['updated_at'] ? max( (int) $s['updated_at'], self::last_report_ts( $all ) ) : time(), 'g:i A' ) ); ?></span> · Refreshes every minute.<?php if ( $set['training_url'] ) : ?> Not a spotter yet? <a href="<?php echo esc_url( $set['training_url'] ); ?>" target="_blank" rel="noopener">Free SKYWARN spotter training from the National Weather Service</a>.<?php endif; ?></p>
 				<div class="swnm__actions">
 					<?php if ( self::listen_url() ) : ?><a class="swnm__btn" href="<?php echo esc_url( self::listen_url() ); ?>" target="_blank" rel="noopener">Listen to the net</a><?php endif; ?>
 					<a class="swnm__login" href="<?php echo esc_url( home_url( '/' . self::login_slug() . '/' ) ); ?>">Net control login</a>

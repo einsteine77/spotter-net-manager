@@ -28,7 +28,7 @@ SKYWARN® is a registered service mark of NOAA. This plugin is not affiliated wi
 
 == External services ==
 
-This plugin connects to the services below. Nothing is sent until you configure the feature that uses it, and only the data listed is sent.
+This plugin connects to the services below. Each one is off until you turn it on or fill in its setting under SKYWARN → Settings, and only the data listed is sent.
 
 * **National Weather Service API (api.weather.gov)**: active alerts for the county or zone codes you enter in Settings, and the latest observation from the optional weather station ID. Sent: those codes or the station ID, when the SKYWARN card, banner or report form loads (results are cached). [API documentation](https://www.weather.gov/documentation/services-web-api), [disclaimer and terms](https://www.weather.gov/disclaimer).
 * **callook.info**: call sign lookups (FCC license data) on the report form. Sent: the call sign net control types. [callook.info](https://callook.info/).
@@ -39,10 +39,18 @@ This plugin connects to the services below. Nothing is sent until you configure 
 
 No other data leaves your site. The plugin does not track visitors.
 
+== Privacy ==
+
+Net control enters spotter reports (call sign, name, spotter ID, town, county, weather observations and remarks). They are stored in your site's database, in the plugin's own tables. The public card shows call sign, town, county and observations only; first names are shown only if you turn that on, and spotter IDs and remarks are never public. Call signs are sent to the lookup services above only when call sign lookup is turned on. Visitors' browsers never contact outside services: fonts, images and scripts are all bundled with the plugin.
+
+== Development ==
+
+Source code, issues and releases: https://github.com/einsteine77/spotter-net-manager
+
 == Installation ==
 
 1. Upload the plugin and activate it.
-2. Go to SKYWARN → Settings and fill in Your group and National Weather Service.
+2. Go to SKYWARN → Settings and fill in Your group and National Weather Service. Turn on call sign lookup if you want it.
 3. Add net control operators under SKYWARN → Team, or set SKYWARN access to Allowed on their user profiles.
 4. Net control signs in at yoursite.com/skywarn-admin and activates the net.
 
@@ -52,7 +60,7 @@ No other data leaves your site. The plugin does not track visitors.
 It only shows while the net is active or on standby. If your theme puts it in the wrong place, set "Card position (advanced)" to a CSS selector, or switch to shortcode-only and add [skywarn_net] where you want it.
 
 = Can I use the official SKYWARN logo? =
-Only if your group is authorized. Upload it under SKYWARN → Settings → SKYWARN graphics. The built-in emblem is original artwork.
+Only if your group is authorized to. Upload it under SKYWARN → Settings → SKYWARN graphics. The built-in emblem is original artwork and doesn't use the SKYWARN name or logo.
 
 == Screenshots ==
 
@@ -70,6 +78,7 @@ Only if your group is authorized. Upload it under SKYWARN → Settings → SKYWA
 * Renamed to Spotter Net Manager for SKYWARN (slug spotter-net-manager).
 * WordPress.org directory review: all output escaped or filtered with wp_kses, prepared SQL with table placeholders, scripts and styles enqueued (no inline blocks), bundled ZIP data loaded as PHP, prefixed user role.
 * Requires WordPress 6.2 or later.
+* Call sign lookup is now off until you turn it on in Settings. The NWS training link on the card can be removed, and the admin bar badge only shows while a net is up.
 
 = 1.0.0 =
 * First public release.

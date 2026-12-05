@@ -61,6 +61,9 @@ class SWNM_Admin {
 			return;
 		}
 		$s = SWNM::state();
+		if ( ! SWNM::is_on( $s ) ) {
+			return; // Only show the status badge while a net is up.
+		}
 		$bar->add_node(
 			array(
 				'id'    => 'swnm',
@@ -581,7 +584,14 @@ class SWNM_Admin {
 				<label class="w-county">County<input type="text" name="county" list="swnm-a-counties" value="<?php echo esc_attr( $v( 'county' ) ); ?>"></label>
 				<label class="w-time">Observation time<input type="datetime-local" name="obs" value="<?php echo esc_attr( $obs ); ?>" data-swa-obs></label>
 				<label class="w-meth">Via<select name="method"><?php foreach ( SWNM::methods() as $m ) : ?><option <?php selected( $v( 'method', 'RF' ), $m ); ?>><?php echo esc_html( $m ); ?></option><?php endforeach; ?></select></label>
-				<p class="swnm-a__lookup" data-swa-lookup aria-live="polite"></p>
+				<p class="swnm-a__lookup" data-swa-lookup aria-live="polite"><?php
+				if ( ! $set['lookup_on'] ) {
+					echo esc_html__( 'Call sign lookup is off.', 'spotter-net-manager' ) . ' ';
+					if ( current_user_can( SWNM::CAP_SETTINGS ) ) {
+						echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-settings#sws-lookup_on' ) ) . '">' . esc_html__( 'Turn it on in Settings', 'spotter-net-manager' ) . '</a> ' . esc_html__( 'to fill in name, town and county automatically.', 'spotter-net-manager' );
+					}
+				}
+				?></p>
 			</fieldset>
 
 			<fieldset class="swnm-a__fs">
@@ -989,7 +999,7 @@ class SWNM_Admin {
 					$f( 'nws_email', 'Storm report email', 'email', 'Used by the Email NWS button on each report. Your local NWS office’s storm report page lists the address it takes spotter reports at.' );
 					$f( 'nws_phone', 'Spotter hotline', 'text', 'Optional. Shown only on these admin pages, never on the public site.' );
 					$f( 'nws_url', 'Storm report page', 'url' );
-					$f( 'training_url', 'Spotter training page', 'url', 'Linked from the public card.' );
+					$f( 'training_url', 'Spotter training page', 'url', 'Linked from the public card. Leave empty for no link.' );
 					$f( 'alert_zones', 'Alert counties / zones', 'text', 'NWS county or forecast zone codes, comma-separated, e.g. NYC029,NYC063. Find yours at alerts.weather.gov. Leave empty for no alerts.' );
 					$f( 'show_alerts', 'Alerts on the card', 'checkbox', 'Show active NWS alerts for these counties on the homepage card' );
 					?>
@@ -1016,7 +1026,7 @@ class SWNM_Admin {
 				<p>When net control types a call sign, the report form fills in the operator’s name, town and county. It uses the free FCC license database (through callook.info) and HamDB, which also covers Canada. If you have a QRZ XML Logbook Data subscription, add the login below and QRZ is checked first. Past check-ins on this site always win for spotter ID and reporting location.</p>
 				<table class="form-table" role="presentation">
 					<?php
-					$f( 'lookup_on', 'Look up call signs', 'checkbox', 'Fill in name, town and county from the license databases' );
+					$f( 'lookup_on', 'Look up call signs', 'checkbox', 'Fill in name, town and county from the license databases. When on, call signs typed on the report form are sent to callook.info and HamDB (and QRZ if set up below).' );
 					$f( 'qrz_user', 'QRZ username', 'text', 'Optional. Needs a QRZ XML subscription; a free QRZ account only returns names for some calls.' );
 					?>
 					<tr><th><label for="sws-qrz_pass">QRZ password</label></th><td>
