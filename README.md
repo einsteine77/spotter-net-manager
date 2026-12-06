@@ -35,6 +35,20 @@ When net control activates the net, a banner goes up across the top of every pag
 |---|---|---|
 | ![](.wordpress-org/screenshot-3.png) | ![](.wordpress-org/screenshot-5.png) | ![](.wordpress-org/screenshot-6.png) |
 
+## Why there's no online call sign lookup
+
+Versions 1.0 and 1.1 could fill in a spotter's name, town and county by looking up the call sign online, using callook.info and HamDB (FCC license data), QRZ (with an XML subscription), and the Census and FCC location services for the county.
+
+**Version 1.2.0 removes all of that.** The WordPress.org plugin directory requires every outside service a plugin contacts to be documented in the readme with links to that service's terms of service and privacy policy. callook.info and HamDB don't publish either, so they can't be documented the way the directory requires, and keeping a lookup that only works for QRZ subscribers wasn't worth the extra outside connection. Removing the online lookup also means nothing typed into the check-in form ever leaves your site.
+
+What the check-in form does instead:
+
+- **Returning stations fill in automatically.** Type a call sign that has checked in on any earlier net on your site and the name, spotter ID, town, county and check-in method fill in from that station's last report.
+- **ZIP code → county, offline.** Type a 5-digit ZIP and the county fills in from a U.S. Census Bureau ZIP-to-county table bundled with the plugin (all 33,791 ZIP codes). No internet connection is used.
+- Anything else is typed once by net control, and it's remembered for that station's next check-in.
+
+The only outside service the plugin can still contact is the National Weather Service API, and only for features you turn on: NWS alerts for the county codes you enter, and "Fill from station" for the weather station ID you enter. See the readme's *External services* section for its terms and privacy links.
+
 ## Install
 
 1. Download `spotter-net-manager.zip` from the [latest release](https://github.com/einsteine77/spotter-net-manager/releases/latest), then in WordPress go to **Plugins → Add New → Upload Plugin**.
