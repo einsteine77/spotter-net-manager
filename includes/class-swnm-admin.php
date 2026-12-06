@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SWNM_Admin {
 
-	const SLUG = 'skywarn-net';
+	const SLUG = 'swnm';
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
@@ -78,7 +78,7 @@ class SWNM_Admin {
 
 	public static function menu() {
 		$icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#a7aaad" d="M15.5 8.2A5 5 0 0 0 6 6.6 3.8 3.8 0 0 0 5.8 14h3.1l-1.6 4 5-5.6H9.9l1.4-2.6h4.4a2.8 2.8 0 0 0-.2-1.6z"/></svg>' );
-		add_menu_page( 'SKYWARN Net', 'SKYWARN', SWNM::CAP, self::SLUG, array( __CLASS__, 'page_net' ), $icon, 3 );
+		add_menu_page( 'SKYWARN Net', 'SKYWARN', SWNM::CAP, self::SLUG, array( __CLASS__, 'page_net' ), $icon );
 		add_submenu_page( self::SLUG, 'SKYWARN Net Control', 'Net control', SWNM::CAP, self::SLUG, array( __CLASS__, 'page_net' ) );
 		add_submenu_page( self::SLUG, 'Check-ins & Reports', 'Check-ins & reports', SWNM::CAP, self::SLUG . '-reports', array( __CLASS__, 'page_reports' ) );
 		add_submenu_page( self::SLUG, 'SKYWARN Net Log', 'Net log', SWNM::CAP, self::SLUG . '-log', array( __CLASS__, 'page_log' ) );
@@ -108,8 +108,7 @@ class SWNM_Admin {
 				'guidance' => array_map( array( 'SWNM', 'report_guidance' ), array( 'winter' => 'winter', 'severe' => 'severe', 'wind' => 'wind', 'flood' => 'flood', 'general' => 'general' ) ),
 				'hazards'  => SWNM::hazards(),
 				'ajax'     => admin_url( 'admin-ajax.php' ),
-				'lookup'   => SWNM::settings()['lookup_on'] ? wp_create_nonce( 'swnm_lookup' ) : '',
-				'qrz'      => SWNM_Lookup::qrz_ready(),
+				'zipNonce' => wp_create_nonce( 'swnm_zip' ),
 			)
 		);
 	}
@@ -429,11 +428,11 @@ class SWNM_Admin {
 					<?php endif; ?>
 					<p><a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-reports' ) ); ?>">Log check-ins</a></p>
 				</section>
-				<?php $alerts = SWNM::alerts(); ?>
+				<?php $alerts = SWNM::is_on( $s ) ? SWNM::alerts() : array(); ?>
 				<section class="swnm-a__card">
 					<h2>Active NWS alerts</h2>
 					<?php if ( ! $alerts ) : ?>
-						<p>None for the configured counties right now.</p>
+						<p><?php echo SWNM::is_on( $s ) ? 'None for the configured counties right now.' : 'Shown while a net is active or on standby.'; ?></p>
 					<?php else : ?>
 						<ul class="swnm-a__alerts">
 							<?php foreach ( $alerts as $a ) : ?>
@@ -581,17 +580,11 @@ class SWNM_Admin {
 				<label class="w-name">Name<input type="text" name="name" value="<?php echo esc_attr( $v( 'name' ) ); ?>"></label>
 				<label class="w-sid">Spotter ID<input type="text" name="spotter_id" value="<?php echo esc_attr( $v( 'spotter_id' ) ); ?>"></label>
 				<label class="w-loc">Location (town)<input type="text" name="location" value="<?php echo esc_attr( $v( 'location' ) ); ?>" required></label>
+				<label class="w-zip">ZIP<input type="text" name="zip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Fills county" data-swa-zip></label>
 				<label class="w-county">County<input type="text" name="county" list="swnm-a-counties" value="<?php echo esc_attr( $v( 'county' ) ); ?>"></label>
 				<label class="w-time">Observation time<input type="datetime-local" name="obs" value="<?php echo esc_attr( $obs ); ?>" data-swa-obs></label>
 				<label class="w-meth">Via<select name="method"><?php foreach ( SWNM::methods() as $m ) : ?><option <?php selected( $v( 'method', 'RF' ), $m ); ?>><?php echo esc_html( $m ); ?></option><?php endforeach; ?></select></label>
-				<p class="swnm-a__lookup" data-swa-lookup aria-live="polite"><?php
-				if ( ! $set['lookup_on'] ) {
-					echo esc_html__( 'Call sign lookup is off.', 'spotter-net-manager' ) . ' ';
-					if ( current_user_can( SWNM::CAP_SETTINGS ) ) {
-						echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG . '-settings#sws-lookup_on' ) ) . '">' . esc_html__( 'Turn it on in Settings', 'spotter-net-manager' ) . '</a> ' . esc_html__( 'to fill in name, town and county automatically.', 'spotter-net-manager' );
-					}
-				}
-				?></p>
+				<p class="swnm-a__lookup" data-swa-lookup aria-live="polite"></p>
 			</fieldset>
 
 			<fieldset class="swnm-a__fs">
@@ -893,7 +886,7 @@ class SWNM_Admin {
 		$cols = array( 'id', 'obs_local', 'callsign', 'name', 'spotter_id', 'location', 'county', 'method', 'temp_f', 'wind_chill', 'baro_in', 'baro_trend', 'conditions', 'wind_dir', 'wind_mph', 'gust_mph', 'wind_est', 'snow_total', 'snow_rate', 'snow_depth', 'ice_in', 'rain_in', 'hail_in', 'vis_mi', 'damage', 'notes', 'flags', 'relayed', 'relayed_local', 'hidden' );
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=skywarn-net-' . $id . '.csv' );
+		header( 'Content-Disposition: attachment; filename=swnm-skywarn-net-' . $id . '.csv' );
 		$out = fopen( 'php://output', 'w' );
 		fputcsv( $out, $cols );
 		foreach ( $reps as $r ) {
@@ -969,9 +962,9 @@ class SWNM_Admin {
 					<tr><th><label for="sws-card_auto">SKYWARN card</label></th><td>
 						<select id="sws-card_auto" name="card_auto">
 							<option value="front" <?php selected( $set['card_auto'], 'front' ); ?>>First thing on the front page</option>
-							<option value="none" <?php selected( $set['card_auto'], 'none' ); ?>>Only where I put the [skywarn_net] shortcode</option>
+							<option value="none" <?php selected( $set['card_auto'], 'none' ); ?>>Only where I put the [swnm_net] shortcode</option>
 						</select>
-						<p class="description">The card only shows while the net is active or on standby. Use the <code>[skywarn_net]</code> shortcode (or a Shortcode block) to place it anywhere. The banner appears at the top of every page automatically; <code>[skywarn_banner]</code> places it by hand.</p>
+						<p class="description">The card only shows while the net is active or on standby. Use the <code>[swnm_net]</code> shortcode (or a Shortcode block) to place it anywhere. The banner appears at the top of every page automatically; <code>[swnm_banner]</code> places it by hand.</p>
 					</td></tr>
 					<?php $f( 'card_selector', 'Card position (advanced)', 'text', 'Optional CSS selector of the element the card goes at the top of, e.g. #main-content. Empty finds your theme’s main content area automatically.' ); ?>
 					<tr><th><label for="sws-login_slug">Net control login address</label></th><td>
@@ -1022,22 +1015,6 @@ class SWNM_Admin {
 				</table>
 			</div>
 			<div class="swnm-a__card">
-				<h2>Call sign lookup</h2>
-				<p>When net control types a call sign, the report form fills in the operator’s name, town and county. It uses the free FCC license database (through callook.info) and HamDB, which also covers Canada. If you have a QRZ XML Logbook Data subscription, add the login below and QRZ is checked first. Past check-ins on this site always win for spotter ID and reporting location.</p>
-				<table class="form-table" role="presentation">
-					<?php
-					$f( 'lookup_on', 'Look up call signs', 'checkbox', 'Fill in name, town and county from the license databases. When on, call signs typed on the report form are sent to callook.info and HamDB (and QRZ if set up below).' );
-					$f( 'qrz_user', 'QRZ username', 'text', 'Optional. Needs a QRZ XML subscription; a free QRZ account only returns names for some calls.' );
-					?>
-					<tr><th><label for="sws-qrz_pass">QRZ password</label></th><td>
-						<input id="sws-qrz_pass" type="password" name="qrz_pass" value="" class="regular-text" autocomplete="new-password" placeholder="<?php echo $set['qrz_pass'] ? 'Saved. Leave empty to keep it' : ''; ?>">
-						<?php if ( $set['qrz_pass'] ) : ?><label style="margin-left:.6rem"><input type="checkbox" name="qrz_clear" value="1"> Remove saved password</label><?php endif; ?>
-						<?php $qe = get_option( 'swnm_qrz_error' ); ?>
-						<p class="description"><?php echo $qe ? '<strong style="color:#b32d2e">QRZ said: ' . esc_html( $qe ) . '</strong> ' : ''; ?>Stored in the WordPress database and only sent to xmldata.qrz.com.</p>
-					</td></tr>
-				</table>
-			</div>
-			<div class="swnm-a__card">
 				<h2>Privacy</h2>
 				<table class="form-table" role="presentation">
 					<?php $f( 'public_names', 'Spotter names', 'checkbox', 'Show spotters’ first names on the public card. Call sign, town and county are always shown; spotter IDs and remarks never are.' ); ?>
@@ -1063,7 +1040,7 @@ class SWNM_Admin {
 		$d   = SWNM::settings_defaults();
 		$out = array();
 		foreach ( $d as $k => $def ) {
-			if ( is_int( $def ) && in_array( $k, array( 'show_alerts', 'public_names', 'admins_allowed', 'lookup_on', 'delete_data' ), true ) ) {
+			if ( is_int( $def ) && in_array( $k, array( 'show_alerts', 'public_names', 'admins_allowed', 'delete_data' ), true ) ) {
 				$out[ $k ] = empty( $_POST[ $k ] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
 			} elseif ( is_int( $def ) || is_float( $def ) ) {
 				$n         = self::numf( $k );
@@ -1079,14 +1056,6 @@ class SWNM_Admin {
 		$old = SWNM::settings();
 		if ( ! current_user_can( 'manage_options' ) ) {
 			$out['admins_allowed'] = $old['admins_allowed'];
-		}
-		$out['qrz_pass'] = isset( $_POST['qrz_pass'] ) && '' !== $_POST['qrz_pass'] ? (string) wp_unslash( $_POST['qrz_pass'] ) : $old['qrz_pass']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Password stored exactly as entered; nonce checked in guard().
-		if ( ! empty( $_POST['qrz_clear'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified before this point (guard(), check_admin_referer or wp_verify_nonce).
-			$out['qrz_pass'] = '';
-		}
-		if ( $out['qrz_user'] !== $old['qrz_user'] || $out['qrz_pass'] !== $old['qrz_pass'] ) {
-			delete_transient( 'swnm_qrz_key' );
-			delete_option( 'swnm_qrz_error' );
 		}
 		// Don't let an administrator lock themselves out of the settings they're saving.
 		if ( empty( $out['admins_allowed'] ) && 'admin' === SWNM_Users::status( wp_get_current_user() ) ) {

@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Spotter Net Manager for SKYWARN
  * Plugin URI:        https://github.com/einsteine77/spotter-net-manager
- * Description:       Run a SKYWARN weather spotter net from your club's WordPress site: a site-wide activation banner with a check-in countdown, a live spotter-report card, fast check-in logging with call sign lookup and NWS criteria flags, net logs with CSV export, and a separate sign-in page for net control.
- * Version:           1.1.0
+ * Description:       Run a SKYWARN weather spotter net from your club's WordPress site: a site-wide activation banner with a check-in countdown, a live spotter-report card, fast check-in logging with NWS criteria flags, net logs with CSV export, and a separate sign-in page for net control.
+ * Version:           1.2.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Jeremy Medinac, N2UGS
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SWNM_VERSION', '1.1.0' );
+define( 'SWNM_VERSION', '1.2.0' );
 define( 'SWNM_FILE', __FILE__ );
 define( 'SWNM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SWNM_URL', plugin_dir_url( __FILE__ ) );

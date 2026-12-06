@@ -74,6 +74,7 @@
 .swnm-a__fs .w-name input { width: 9rem; }
 .swnm-a__fs .w-sid input { width: 6.5rem; }
 .swnm-a__fs .w-loc input { width: 12rem; }
+.swnm-a__fs .w-zip input { width: 5.5rem; }
 .swnm-a__fs .w-county input { width: 8rem; }
 .swnm-a__fs .w-n input { width: 6rem; }
 .swnm-a__fs .w-cond select { width: 10rem; }

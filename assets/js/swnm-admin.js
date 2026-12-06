@@ -115,57 +115,32 @@
 				['name', 'spotter_id', 'location', 'county'].forEach(function (n) { put(n, k[n]); });
 				if (k.method && f('method')) { f('method').value = k.method; }
 			}
-			// 2. License databases.
-			var base = (cs.split('/').filter(function (p) { return /\d/.test(p) && /[A-Z]$/.test(p); }).sort(function (a, b) { return b.length - a.length; })[0]) || '';
-			if (!C.lookup || !/^[A-Z0-9]{1,3}\d[A-Z0-9]{0,3}[A-Z]$/.test(base)) {
-				if (k) { info.innerHTML = 'Filled from an earlier check-in on this site.'; }
-				return;
-			}
-			var my = ++seq;
-			info.className = 'swnm-a__lookup is-busy';
-			info.textContent = 'Looking up ' + base + (C.qrz ? ' on QRZ…' : ' in the FCC database…');
-			fetch(C.ajax + '?action=swnm_lookup&nonce=' + encodeURIComponent(C.lookup) + '&call=' + encodeURIComponent(cs), { credentials: 'same-origin' })
-				.then(function (r) { return r.json(); })
-				.then(function (res) {
-					if (my !== seq) { return; }
-					if (!res || !res.success) {
-						info.className = 'swnm-a__lookup is-warn';
-						info.textContent = k ? 'Not in the license databases. Filled from their earlier check-in on this site; double-check the call sign.' : ((res && res.data && res.data.msg) || 'Lookup failed.');
-						return;
-					}
-					var d = res.data;
-					put('name', d.name);
-					put('location', d.city);
-					put('county', d.state === 'NY' || !d.state ? d.county : (d.county ? d.county + ', ' + d.state : ''));
-					var where = [d.city, d.county ? d.county + ' Co.' : '', d.state].filter(Boolean).join(', ');
-					var bits = ['<b>' + esc(d.name || d.call) + '</b>', esc(where), esc(d.class), d.grid ? esc(d.grid.slice(0, 6)) : ''].filter(Boolean);
-					var warn = d.status === 'Expired';
-					info.className = 'swnm-a__lookup' + (warn ? ' is-warn' : '');
-					info.innerHTML = (warn ? 'License EXPIRED ' + esc(d.expires) + ' · ' : '') + bits.join(' · ') +
-						'<span class="src">' + esc(d.source) + '</span>' +
-						(d.county_pending ? ' <span class="cty">Finding county…</span>' : '') +
-						(k && k.location && k.location !== d.city ? ' <span>Location kept from their last check-in.</span>' : '');
-					if (d.county_pending) {
-						fetch(C.ajax + '?action=swnm_lookup&step=county&nonce=' + encodeURIComponent(C.lookup) + '&call=' + encodeURIComponent(cs), { credentials: 'same-origin' })
-							.then(function (r) { return r.json(); })
-							.then(function (c) {
-								if (my !== seq) { return; }
-								var cty = c && c.success && c.data.county;
-								var sp = $('.cty', info);
-								if (cty) {
-									put('county', d.state === 'NY' || !d.state ? cty : cty + ', ' + d.state);
-									if (sp) { sp.textContent = cty + ' County'; sp.className = 'cty is-done'; }
-								} else if (sp) { sp.textContent = 'County not found. Enter it by hand.'; }
-							})
-							.catch(function () { var sp = $('.cty', info); if (sp && my === seq) { sp.textContent = 'County lookup timed out. Enter it by hand.'; } });
-					}
-				})
-				.catch(function () { if (my === seq) { info.className = 'swnm-a__lookup is-warn'; info.textContent = 'Lookup service didn’t answer. Fill in by hand.'; } });
+			if (k) { info.textContent = 'Filled from ' + cs + '’s last check-in on this site.'; }
 		};
 		call.addEventListener('change', onCall);
 		call.addEventListener('blur', onCall);
 		var tmr;
-		call.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (call.value.length >= 4) { onCall(); } }, 900); });
+		call.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (call.value.length >= 4) { onCall(); } }, 600); });
+
+		/* ZIP -> county from the bundled Census table (no outside service). */
+		var zip = $('[data-swa-zip]');
+		if (zip && C.zipNonce) {
+			zip.addEventListener('input', function () {
+				zip.value = zip.value.replace(/\D/g, '').slice(0, 5);
+				if (zip.value.length !== 5) { return; }
+				fetch(C.ajax + '?action=swnm_zip&nonce=' + encodeURIComponent(C.zipNonce) + '&zip=' + zip.value, { credentials: 'same-origin' })
+					.then(function (r) { return r.json(); })
+					.then(function (res) {
+						if (res && res.success) {
+							var cty = res.data.state === 'NY' ? res.data.name : res.data.name + ', ' + res.data.state;
+							if (!f('county').value || f('county').classList.contains('is-auto')) { f('county').value = cty; f('county').classList.add('is-auto'); }
+							info.className = 'swnm-a__lookup'; info.textContent = 'ZIP ' + zip.value + ' is in ' + res.data.name + ' County, ' + res.data.state + '.';
+						} else {
+							info.className = 'swnm-a__lookup is-warn'; info.textContent = (res && res.data && res.data.msg) || 'ZIP code not found.';
+						}
+					}).catch(function () {});
+			});
+		}
 
 		var num = function (n) {
 			var v = (f(n) && f(n).value || '').trim().replace(',', '.');

@@ -23,8 +23,8 @@ class SWNM {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 40 );
 		add_action( 'wp_body_open', array( __CLASS__, 'body_open_banner' ), 5 );
-		add_shortcode( 'skywarn_net', array( __CLASS__, 'shortcode' ) );
-		add_shortcode( 'skywarn_banner', array( __CLASS__, 'banner_shortcode' ) );
+		add_shortcode( 'swnm_net', array( __CLASS__, 'shortcode' ) );
+		add_shortcode( 'swnm_banner', array( __CLASS__, 'banner_shortcode' ) );
 		add_filter( 'the_content', array( __CLASS__, 'auto_card' ), 5 );
 		add_action( 'wp_footer', array( __CLASS__, 'footer_banner' ), 1 );
 		add_action( 'wp_footer', array( __CLASS__, 'footer_card' ), 2 );
@@ -207,9 +207,6 @@ class SWNM {
 			'show_alerts'   => 1,
 			'public_names'  => 0,
 			'admins_allowed' => 1,
-			'lookup_on'     => 0,
-			'qrz_user'      => '',
-			'qrz_pass'      => '',
 			'th_snow_rate'  => 1.0,
 			'th_snow_total' => 6.0,
 			'th_gust_app'   => 40,
@@ -679,7 +676,7 @@ class SWNM {
 			'swnm',
 			'SWNM_CFG',
 			array(
-				'url' => esc_url_raw( rest_url( 'skywarn-net/v1/status' ) ),
+				'url' => esc_url_raw( rest_url( 'swnm/v1/status' ) ),
 			)
 		);
 	}
@@ -803,7 +800,7 @@ class SWNM {
 		if ( $done || is_admin() || ! in_the_loop() || ! is_main_query() || 'front' !== self::settings()['card_auto'] ) {
 			return $content;
 		}
-		if ( ! ( is_front_page() || ( is_home() && 'posts' === get_option( 'show_on_front' ) ) ) || has_shortcode( $content, 'skywarn_net' ) ) {
+		if ( ! ( is_front_page() || ( is_home() && 'posts' === get_option( 'show_on_front' ) ) ) || has_shortcode( $content, 'swnm_net' ) ) {
 			return $content;
 		}
 		self::$card_done = true;
@@ -1070,7 +1067,7 @@ class SWNM {
 
 	public static function routes() {
 		register_rest_route(
-			'skywarn-net/v1',
+			'swnm/v1',
 			'/status',
 			array(
 				'methods'             => 'GET',
